@@ -1,8 +1,5 @@
 # test/NabComAu/Bpay_test.rb
 
-# Notes:
-# 1. NAB's BPAY page is a stand-in form, whose Pay now is only ever a stand-in's, and which holds the form, the lists, the confirmation, and the receipt all at once.
-
 require_relative '../helper'
 
 describe NabComAu::Bpay do
@@ -103,6 +100,13 @@ describe NabComAu::Bpay do
       billers = ["Home\nBiller code: 0000001234\nCRN: 1111", "Holiday house\nBiller code: 0000001234\nCRN: 5678"]
       bpay, elements = bpay(billers: billers)
       bpay.pay(**PAYMENT)
+      _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [billers[1]]
+    end
+
+    it "chooses between billers sharing a name by the CRN" do
+      billers = ["Council\nBiller code: 0000001234\nCRN: 1111", "Council\nBiller code: 0000005555\nCRN: 5678"]
+      bpay, elements = bpay(billers: billers)
+      bpay.pay(**PAYMENT, biller_name_or_code: 'Council')
       _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [billers[1]]
     end
 

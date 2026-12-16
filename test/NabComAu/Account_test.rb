@@ -1,8 +1,5 @@
 # test/NabComAu/Account_test.rb
 
-# Notes:
-# 1. NabComAu::Bpay.new is swapped for a stand-in which records what it was given, for the length of an example, and put back afterwards.
-
 require_relative '../helper'
 
 describe NabComAu::Account do
@@ -31,17 +28,20 @@ describe NabComAu::Account do
     [account, elements]
   end
 
-  def recording_bpay_pay
+  def recording_pay(payment_class)
     calls = []
-    NabComAu::Bpay.define_singleton_method(:new) do |**payment|
-      bpay = Object.new
-      bpay.define_singleton_method(:driver=){|driver| @driver = driver}
-      bpay.define_singleton_method(:pay){|**args| calls << {driver: @driver, payment: payment, args: args}}
-      bpay
+    payment_class.define_singleton_method(:new) do |**payment|
+      paying = Object.new
+      paying.define_singleton_method(:driver=){|driver| @driver = driver}
+      paying.define_singleton_method(:pay) do |**args|
+        calls << {driver: @driver, payment: payment, args: args}
+        'confirmation number'
+      end
+      paying
     end
     yield calls
   ensure
-    NabComAu::Bpay.singleton_class.remove_method(:new)
+    payment_class.singleton_class.remove_method(:new)
   end
 
   describe "PAGE_SELECTORS" do
@@ -138,7 +138,7 @@ describe NabComAu::Account do
 
   describe "#bpay" do
     it "pays with the account's browser" do
-      recording_bpay_pay do |calls|
+      recording_pay(NabComAu::Bpay) do |calls|
         account = account(username: 'username', password: 'password')
         account.bpay(source_bank_account_name_or_number: 'Everyday Account', biller_name_or_code: '1234', customer_reference_number: '5678', amount: '1.00')
         _(calls.size).must_equal 1
@@ -150,8 +150,15 @@ describe NabComAu::Account do
   end
 
   describe "#transfer" do
-    it "raises rather than making a transfer" do
-      _{account.transfer(source_bank_account_name_or_number: 'Everyday Account', target_bsb: '000-000', target_bank_account_number: '000000000', note: 'note', amount: '1.00')}.must_raise NotImplementedError
+    it "pays with the account's browser, returning what Transfer#pay does" do
+      recording_pay(NabComAu::Transfer) do |calls|
+        account = account(username: 'username', password: 'password')
+        result = account.transfer(source_bank_account_name_or_number: 'Everyday Account', payee_bsb: '062-000', payee_bank_account_number: '12345678', note: 'Rent', amount: '1.00')
+        _(calls.size).must_equal 1
+        _(calls.first[:driver]).must_be_same_as account.driver
+        _(calls.first[:payment]).must_equal({source_bank_account_name_or_number: 'Everyday Account', payee_bsb: '062-000', payee_bank_account_number: '12345678', note: 'Rent', amount: '1.00'})
+        _(result).must_equal 'confirmation number'
+      end
     end
   end
 end
