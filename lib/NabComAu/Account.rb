@@ -1,13 +1,6 @@
 # NabComAu/Account.rb
 # NabComAu::Account
 
-# Notes:
-# 1. Searching by BPay biller code produces a substring match, hence even if the biller code is complete and correct, then an extra step is required.
-# 2. new() is WebAccount's: it takes the browser's options, such as browser:, profile_directory: and headless:, and NAB's pages come from PAGE_SELECTORS, unless a keyword is given in place of one.
-# 3. NAB's logout button appears twice, as text and as an icon, each with the id logoutInternetBanking, so as the text one is chosen by its label.
-# 4. login() waits for the logout button for as long as default_login_timeout, so as the code NAB sends by SMS can be entered in the browser.
-# 5. NAB's payment pages are each a form inside a shadow root, its lists of accounts, billers and payees opened as comboboxes, and are confirmed on a page of their own.
-
 require 'webaccount'
 
 module NabComAu
@@ -57,11 +50,11 @@ module NabComAu
       bpay.pay
     end
 
-    def transfer(source_bank_account_name_or_number: nil, target_bsb: nil, target_bank_account_number: nil, note: nil, amount: nil)
+    def transfer(source_bank_account_name_or_number: nil, payee_bsb: nil, payee_bank_account_number: nil, note: nil, amount: nil)
       transfer = Transfer.new(
         source_bank_account_name_or_number: source_bank_account_name_or_number,
-        target_bsb: target_bsb,
-        target_bank_account_number: target_bank_account_number,
+        payee_bsb: payee_bsb,
+        payee_bank_account_number: payee_bank_account_number,
         note: note,
         amount: amount
       )
@@ -121,17 +114,6 @@ module NabComAu
       choose(form, 'fromAccount', "the account #{name_or_number}"){|lines| account?(lines, name_or_number)}
     end
 
-    # An account's option is its name, then its BSB and account number, as '123-456 123456789'. A number is matched with or without the BSB, ignoring dashes and spaces.
-    def account?(lines, name_or_number)
-      name, bsb_and_number = lines
-      if name_or_number.match?(/[a-zA-Z]/)
-        name == name_or_number
-      else
-        digits = name_or_number.delete('^0-9')
-        [bsb_and_number.to_s, bsb_and_number.to_s.split.last.to_s].map{|number| number.delete('^0-9')}.include?(digits)
-      end
-    end
-
     def enter(field, value)
       field.clear
       field.send_keys(value)
@@ -152,6 +134,17 @@ module NabComAu
       index = receipt.find_elements(css: 'dt').map(&:text).index(term)
       raise "Can't find the receipt's #{term}." unless index
       option_lines(receipt.find_elements(css: 'dt + dd')[index]).last
+    end
+
+    # An account's option is its name, then its BSB and account number, as '123-456 123456789'. A number is matched with or without the BSB, ignoring dashes and spaces.
+    def account?(lines, name_or_number)
+      name, bsb_and_number = lines
+      if name_or_number.match?(/[a-zA-Z]/)
+        name == name_or_number
+      else
+        digits = name_or_number.delete('^0-9')
+        [bsb_and_number.to_s, bsb_and_number.to_s.split.last.to_s].map{|number| number.delete('^0-9')}.include?(digits)
+      end
     end
   end
 end

@@ -1,8 +1,5 @@
 # test/helper.rb
 
-# Notes:
-# 1. No browser and no NAB: elements and browsers are stand-ins, which record what's done to them, so as nothing is ever sent anywhere.
-
 require 'minitest/autorun'
 require 'minitest-spec-context'
 

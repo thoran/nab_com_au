@@ -1,5 +1,27 @@
 # nab_com_au/CHANGELOG
 
+## 20261221
+
+0.7.0: ~ NabComAu::Account#transfer: Pays a saved payee by NAB's Pay anyone page.
+
+1. ~ NabComAu::Account#transfer: Returns the confirmation number from NAB's receipt; /target_bsb:/payee_bsb:/, /target_bank_account_number:/payee_bank_account_number:/, after NAB's own word.
+2. ~ NabComAu::Transfer#initialize, NabComAu::Transfer#pay: /target_bsb:/payee_bsb:/, /target_bank_account_number:/payee_bank_account_number:/
+3. ~ NabComAu::Transfer#pay: Goes to NAB's Pay anyone page, chooses the account and the saved payee with the BSB and account number given, enters the amount and the note as the reference, presses Next and then Pay now, and returns the receipt's confirmation number, in place of raising NotImplementedError. The note is optional.
+4. + NabComAu::Transfer::PAY_ANYONE_PAGE_URL, + NabComAu::Transfer::FORM_SELECTOR
+5. + NabComAu::Transfer#fill_in_payment, + NabComAu::Transfer#payment_form, + NabComAu::Transfer#choose_payee, + NabComAu::Transfer#payee?
+6. ~ NabComAu::Transfer#initialize, ~ NabComAu::Bpay#initialize: Moved among the private methods.
+7. ~ NabComAu::Account#account?, ~ NabComAu::Bpay#biller?: Moved to the end of the private methods.
+8. ~ lib/NabComAu/Transfer.rb, ~ lib/NabComAu/Bpay.rb: + a heading over the predicate methods.
+9. ~ lib/NabComAu/Account.rb, ~ lib/NabComAu/Bpay.rb, ~ test/helper.rb, ~ test/NabComAu/Account_test.rb, ~ test/NabComAu/Bpay_test.rb, ~ test/NabComAu/Transfer_test.rb: - Notes, what they said being in the README, or no longer so.
+10. ~ test/NabComAu/Account_test.rb: /recording_bpay_pay/recording_pay/, for Transfer too; + a test of transfer, in place of the test of it raising.
+11. ~ test/NabComAu/Bpay_test.rb: + a test of the CRN choosing between billers sharing a name.
+12. ~ test/NabComAu/Transfer_test.rb: The tests of pay() use a stand-in of the Pay anyone page, in place of the test of it raising.
+13. ~ README.md: + Instantiation, with implicit defaults and with explicit values, and which can be set after new, and until when, + Making a transfer, its keywords naming the payee, + Logging out; BPAY says a CRN chooses between billers sharing a name as well as a code; BPAY and Making a transfer say less of how the payment is made; Logging in takes in Credentials and The browser, and shows the browser options' setters; the Description links WebAccount, and it and Limitations say transfers are made; Limitations says what a shadow root keeps from a search, and why the logout button is chosen by its label, and what the tests stand in for; bundle install in place of bundle, which is deprecated.
+14. ~ nab_com_au.gemspec: The summary and description say transfers are made; webaccount ~> 0.14, for the browser options' setters.
+15. ~ TODO: - making a transfer; + checking a payment's status in the Payment list, + taking nab_id: in place of username:.
+16. ~ NabComAu::VERSION: /0.6.0/0.7.0/
+
+
 ## 20261216
 
 0.6.0: ~ NabComAu::Account#bpay: Pays a saved biller on NAB's new BPAY page; - Nab.
