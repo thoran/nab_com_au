@@ -2,7 +2,7 @@
 
 ## Description
 
-Log into NAB Internet Banking (ib.nab.com.au) and pay a bill by BPAY from an account, via Selenium WebDriver and WebAccount.
+Log into NAB Internet Banking (ib.nab.com.au) and pay a saved biller by BPAY from an account, via Selenium WebDriver and WebAccount.
 
 ## Installation
 
@@ -27,7 +27,7 @@ $ gem install nab_com_au
 
   nab_account = NabComAu::Account.new(username: nab_id, password: password)
   nab_account.login
-  nab_account.bpay(
+  confirmation_number = nab_account.bpay(
     source_bank_account_name_or_number: 'Everyday Account',
     biller_name_or_code: '1234',
     customer_reference_number: '5678',
@@ -35,11 +35,13 @@ $ gem install nab_com_au
   )
   nab_account.shutdown # Logs out, and quits the browser.
 ```
-The payment is made: `bpay` goes through NAB's confirmation page, entering the password there, and submits it.
+The payment is made: `bpay` fills in NAB's BPAY page, goes on to the page confirming it, presses Pay now, and returns the confirmation number from NAB's receipt. NAB says this isn't yet confirmation that the biller has the money, which is when its Payment list shows the payment as Paid.
 
-The account paid from is picked from the list by its name, or by its number, given as `'123456789'` or `'12-345-6789'`.
+The account paid from is picked from the list by its name, or by its number, given with or without its BSB, and with or without dashes: `'123456789'`, `'12-345-6789'` or `'083-001 123456789'`.
 
-A biller given as digits is entered as a biller code. Since NAB matches a code as a substring, where it matches more than one biller the one whose code it is is chosen from the results. A biller given by name is chosen from the list of billers already paid, or else searched for by name.
+The biller is one of those saved in NAB Internet Banking. Given as digits, it's the saved biller with that biller code, whatever zeros lead it, and where more than one has the code, the one with the customer reference number given. Given otherwise, it's the saved biller of that name, whatever its case. Where there's no such biller, `bpay` raises before paying; NAB offers no other biller without adding it first.
+
+Where NAB refuses the payment, such as for an amount less than the biller's minimum, `bpay` raises with NAB's message.
 
 ### Credentials
 
@@ -48,7 +50,7 @@ The username is the NAB ID. It and the password are given, or set afterwards:
   nab_account = NabComAu::Account.new(username: nab_id, password: password)
   nab_account.username, nab_account.password = nab_id, password
 ```
-Where either is missing, `login` raises ArgumentError before starting the browser, naming every one missing. `bpay` does the same for the payment's details and the password.
+Where either is missing, `login` raises ArgumentError before starting the browser, naming every one missing. `bpay` does the same for the payment's details.
 
 NAB then sends a code by SMS, which is entered in the browser: `login` waits up to three minutes for it, and for the accounts to appear, so the browser can't be headless.
 
@@ -62,6 +64,8 @@ The browser is WebAccount's: Chrome, unless `browser: :firefox` is given. Given 
 `headless:`, `window_size:` and `user_agent:` are passed to WebAccount too.
 
 ## Limitations
+
+NAB rebuilt Internet Banking in 2026, its pages now under `ib.nab.com.au/secure/digital/`, each form inside a shadow root. `bpay` works on the rebuilt site from 0.6.0 on. In 0.5.0 and earlier it fails at its first step, the pages it looked for being gone.
 
 Transfers aren't made yet: `transfer` raises NotImplementedError.
 

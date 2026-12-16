@@ -1,5 +1,28 @@
 # nab_com_au/CHANGELOG
 
+## 20261216
+
+0.6.0: ~ NabComAu::Account#bpay: Pays a saved biller on NAB's new BPAY page; - Nab.
+
+1. ~ NabComAu::Account#bpay: Passes no password, NAB's new confirmation page not asking for one.
+2. ~ NabComAu::Bpay#pay: Goes to NAB's BPAY page, chooses the account and the saved biller, enters the CRN and amount, presses Next and then Pay now, and returns the receipt's confirmation number; - password:. NAB having rebuilt Internet Banking, the old BPAY pages it filled in are gone.
+3. + NabComAu::Bpay::BILL_PAYMENT_PAGE_URL, + NabComAu::Bpay::FORM_SELECTOR
+4. + NabComAu::Bpay#fill_in_bill_payment, + NabComAu::Bpay#bill_payment_form, + NabComAu::Bpay#choose_biller
+5. + NabComAu::Bpay#biller?: A biller code is matched whatever zeros lead it, NAB padding codes to ten digits.
+6. + NabComAu::Bpay#with_crn, + NabComAu::Bpay#crn
+7. - NabComAu::Bpay: Every method finding an element of the old BPAY pages, and searching for a biller by code or name, NAB's new page offering only saved billers.
+8. + NabComAu::Account#form, + NabComAu::Account#form_wait, + NabComAu::Account#choose, + NabComAu::Account#open_options, + NabComAu::Account#only_match, + NabComAu::Account#option_lines, + NabComAu::Account#choose_account, + NabComAu::Account#account?, + NabComAu::Account#enter, + NabComAu::Account#submit_payment, + NabComAu::Account#receipt_detail: For NAB's payment pages, each a form inside a shadow root.
+9. - Nab, its account number format being the old BPAY page's.
+10. ~ lib/NabComAu/Account.rb: ~ Notes: + 5 on NAB's payment pages.
+11. ~ test/helper.rb: + StandInForm, + stand_in_driver; ~ StandInElement: - options:; - stand_in_select.
+12. ~ test/NabComAu/Account_test.rb: The test of bpay expects no password to be passed.
+13. ~ test/NabComAu/Bpay_test.rb: The tests of pay() use a stand-in of the new page.
+14. - test/Nab_test.rb
+15. ~ README.md: The BPAY section and Credentials are for saved billers on the new page, and the confirmation number; Limitations say NAB rebuilt Internet Banking, and which versions of bpay work on it.
+16. ~ TODO: + adding a biller, + downloading statements.
+17. ~ NabComAu::VERSION: /0.5.0/0.6.0/
+
+
 ## 20261116
 
 0.5.0: ~ NabComAu::Account#login: Waits for the SMS code and the logout button; ~ NabComAu::Account::PAGE_SELECTORS: NAB's new logout button.

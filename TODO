@@ -2,3 +2,5 @@
 
 1. NabComAu::Account::PAGE_SELECTORS: login_page_submit_button_selector: {id: 'loginButton'}, in place of matching the button's text.
 2. NabComAu::Transfer#pay: Make a transfer, once the transfer page's fields are worked out.
+3. NabComAu::Account#bpay: Add a biller which isn't saved, by NAB's Add new biller form.
+4. NabComAu::Account: Download statements, from NAB's Statements page.

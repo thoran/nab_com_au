@@ -8,12 +8,12 @@ require 'minitest-spec-context'
 
 require_relative '../lib/NabComAu/Account'
 
-# An element which records what's typed into it and whether it's been clicked. One given options is a select, as Selenium::WebDriver::Support::Select wants.
+# An element which records what's typed into it and whether it's been clicked.
 class StandInElement
   attr_reader :typed, :text
 
-  def initialize(text: '', options: nil)
-    @text, @options = text, options
+  def initialize(text: '')
+    @text = text
     @typed = []
   end
 
@@ -21,14 +21,32 @@ class StandInElement
   def send_keys(keys); @typed << keys; end
   def click; @clicked = true; end
   def clicked?; !!@clicked; end
-  def attribute(name); @text if name.to_s == 'text'; end
-  def tag_name; @options ? 'select' : 'input'; end
-  def dom_attribute(name); nil; end
-  def find_elements(*); @options || []; end
 end
 
-def stand_in_select(*texts)
-  StandInElement.new(options: texts.map{|text| StandInElement.new(text: text)})
+# A form inside a shadow root, as NAB's payment pages are: its elements found by CSS selector, any not given being absent.
+class StandInForm
+  def initialize(elements)
+    @elements = elements
+  end
+
+  def find_element(selector)
+    find_elements(selector).first || raise(Selenium::WebDriver::Error::NoSuchElementError, selector[:css])
+  end
+
+  def find_elements(selector)
+    selector[:css].split(', ').flat_map{|css| Array(@elements[css])}
+  end
+end
+
+# A browser which records the pages it's sent to, and holds one form as host_selector's shadow root.
+def stand_in_driver(host_selector, form)
+  driver = Object.new
+  host = Object.new
+  host.define_singleton_method(:shadow_root){form}
+  driver.define_singleton_method(:get){|url| (@urls ||= []) << url}
+  driver.define_singleton_method(:urls){@urls || []}
+  driver.define_singleton_method(:find_element){|selector| selector == {css: host_selector} ? host : raise(Selenium::WebDriver::Error::NoSuchElementError)}
+  driver
 end
 
 # A browser which fails the example if anything asks it to do anything.

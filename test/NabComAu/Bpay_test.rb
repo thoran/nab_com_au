@@ -1,7 +1,7 @@
 # test/NabComAu/Bpay_test.rb
 
 # Notes:
-# 1. Every element pay() reaches for is a stand-in on the Bpay itself, and its browser is one which fails if used, so the submit clicked is only ever a stand-in's.
+# 1. NAB's BPAY page is a stand-in form, whose Pay now is only ever a stand-in's, and which holds the form, the lists, the confirmation, and the receipt all at once.
 
 require_relative '../helper'
 
@@ -10,98 +10,149 @@ describe NabComAu::Bpay do
     source_bank_account_name_or_number: '123456789',
     biller_name_or_code: '1234',
     customer_reference_number: '5678',
-    amount: '1.00',
-    password: 'password'
+    amount: '1.00'
   }
 
-  # A Bpay whose pages are stand-ins: a list of accounts and a list of billers; and, where direct_hit is false, a search which ends upon a list of results.
-  def bpay(payment: {}, accounts: ['Everyday Account 12-345-6789'], billers: ['Electricity'], direct_hit: true)
+  ACCOUNTS = [
+    "Everyday\n083-001 123456789\n$\n10.00",
+    "Savings\n083-001 987654321\n$\n20.00"
+  ]
+
+  BILLERS = [
+    "Electricity\nBiller code: 0000001234\nCRN: 5678",
+    "Water\nBiller code: 0000009999\nCRN: 1111"
+  ]
+
+  # A Bpay on a stand-in BPAY page, with the accounts and billers given, refused with the alert given, if any.
+  def bpay(payment: {}, accounts: ACCOUNTS, billers: BILLERS, alert: nil)
     elements = {
-      transfer_and_pay_button: StandInElement.new,
-      bill_payment_link: StandInElement.new,
-      bpay_bank_account_select_list: stand_in_select(*accounts),
-      bpay_biller_select_list: stand_in_select(*billers),
-      bpay_biller_code_field: StandInElement.new,
-      bpay_biller_name_field: StandInElement.new,
-      bpay_submit_button: StandInElement.new,
-      search_result: StandInElement.new,
-      bpay_customer_reference_number_field: StandInElement.new,
-      bpay_payment_amount_field: StandInElement.new,
-      bpay_new_bill_payment_next_button: StandInElement.new,
-      bpay_password_field: StandInElement.new,
-      bpay_new_bill_payment_submit_button: StandInElement.new
+      '#fromAccount' => StandInElement.new,
+      '#fromAccount-listbox [role=option]' => accounts.map{|text| StandInElement.new(text: text)},
+      '#toSavedBiller' => StandInElement.new,
+      '#toSavedBiller-listbox [role=option]' => billers.map{|text| StandInElement.new(text: text)},
+      '#referenceInput' => StandInElement.new,
+      '#amountInput' => StandInElement.new,
+      '#paymentForm-next' => StandInElement.new,
+      '#paymentConfirm-payNow' => (alert ? nil : StandInElement.new),
+      '[role=alert]' => (alert && StandInElement.new(text: alert)),
+      '#paymentReceipt-makeAnotherPayment' => StandInElement.new,
+      'dt' => ['Confirmation number', 'Created'].map{|text| StandInElement.new(text: text)},
+      'dt + dd' => ["H 0 1 2 3\nH0123", 'Thursday, 17 December 2026'].map{|text| StandInElement.new(text: text)}
     }
     bpay = NabComAu::Bpay.new(**payment)
-    bpay.driver = untouchable_driver
-    elements.each{|name, element| bpay.define_singleton_method(name){element}}
-    bpay.define_singleton_method(:bpay_biller_direct_hit?){direct_hit}
-    bpay.define_singleton_method(:bpay_search_result_selection){|biller| elements[:search_result]}
-    bpay.define_singleton_method(:sleep){|*|}
+    bpay.driver = stand_in_driver('nab-bpay', StandInForm.new(elements))
     [bpay, elements]
   end
 
-  def selected(select_list)
-    select_list.find_elements.select(&:clicked?).map(&:text)
+  def clicked(elements, list)
+    elements[list].select(&:clicked?).map(&:text)
+  end
+
+  def paid?(elements)
+    !!elements['#paymentConfirm-payNow']&.clicked?
   end
 
   describe "#pay" do
-    it "pays from the account given, with the biller code, reference, amount and password given" do
+    it "goes to NAB's BPAY page" do
+      bpay, _elements = bpay()
+      bpay.pay(**PAYMENT)
+      _(bpay.driver.urls).must_equal ['https://ib.nab.com.au/secure/digital/bill-payment']
+    end
+
+    it "pays from the account numbered, to the biller with that code, the reference and amount given" do
       bpay, elements = bpay()
       bpay.pay(**PAYMENT)
-      _(selected(elements[:bpay_bank_account_select_list])).must_equal ['Everyday Account 12-345-6789']
-      _(elements[:bpay_biller_code_field].typed).must_equal ['1234']
-      _(elements[:bpay_customer_reference_number_field].typed).must_equal ['5678']
-      _(elements[:bpay_payment_amount_field].typed).must_equal ['1.00']
-      _(elements[:bpay_password_field].typed).must_equal ['password']
-      _(elements[:bpay_new_bill_payment_submit_button].clicked?).must_equal true
+      _(clicked(elements, '#fromAccount-listbox [role=option]')).must_equal [ACCOUNTS[0]]
+      _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [BILLERS[0]]
+      _(elements['#referenceInput'].typed).must_equal ['5678']
+      _(elements['#amountInput'].typed).must_equal ['1.00']
+      _(elements['#paymentForm-next'].clicked?).must_equal true
+      _(paid?(elements)).must_equal true
     end
 
-    it "chooses a biller named from the list" do
+    it "chooses an account by name" do
       bpay, elements = bpay()
-      bpay.pay(**PAYMENT, biller_name_or_code: 'Electricity')
-      _(selected(elements[:bpay_biller_select_list])).must_equal ['Electricity']
-      _(elements[:bpay_biller_name_field].typed).must_be_empty
+      bpay.pay(**PAYMENT, source_bank_account_name_or_number: 'Savings')
+      _(clicked(elements, '#fromAccount-listbox [role=option]')).must_equal [ACCOUNTS[1]]
     end
 
-    it "searches for a biller named which isn't in the list" do
+    it "chooses an account by its BSB and number, dashed or not" do
       bpay, elements = bpay()
-      bpay.pay(**PAYMENT, biller_name_or_code: 'Water')
-      _(elements[:bpay_biller_name_field].typed).must_equal ['Water']
+      bpay.pay(**PAYMENT, source_bank_account_name_or_number: '083-001 987-654-321')
+      _(clicked(elements, '#fromAccount-listbox [role=option]')).must_equal [ACCOUNTS[1]]
     end
 
-    it "chooses from the search results where the biller code matches more than one biller" do
-      bpay, elements = bpay(direct_hit: false)
+    it "chooses a biller by name, whatever its case" do
+      bpay, elements = bpay()
+      bpay.pay(**PAYMENT, biller_name_or_code: 'water')
+      _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [BILLERS[1]]
+    end
+
+    it "returns the receipt's confirmation number" do
+      bpay, _elements = bpay()
+      _(bpay.pay(**PAYMENT)).must_equal 'H0123'
+    end
+
+    it "chooses a biller by its code, whatever zeros lead it" do
+      bpay, elements = bpay()
+      bpay.pay(**PAYMENT, biller_name_or_code: '009999')
+      _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [BILLERS[1]]
+    end
+
+    it "chooses between billers sharing a code by the CRN" do
+      billers = ["Home\nBiller code: 0000001234\nCRN: 1111", "Holiday house\nBiller code: 0000001234\nCRN: 5678"]
+      bpay, elements = bpay(billers: billers)
       bpay.pay(**PAYMENT)
-      _(elements[:search_result].clicked?).must_equal true
+      _(clicked(elements, '#toSavedBiller-listbox [role=option]')).must_equal [billers[1]]
     end
 
-    it "raises where the account isn't in the list" do
-      bpay, elements = bpay(accounts: ['Savings Account 98-765-4321'])
+    it "raises, without paying, where the account isn't in the list" do
+      bpay, elements = bpay()
+      error = _{bpay.pay(**PAYMENT, source_bank_account_name_or_number: 'Cheque')}.must_raise RuntimeError
+      _(error.message).must_equal "Can't find the account Cheque."
+      _(paid?(elements)).must_equal false
+    end
+
+    it "raises, without paying, where the biller isn't saved" do
+      bpay, elements = bpay()
+      error = _{bpay.pay(**PAYMENT, biller_name_or_code: '4321')}.must_raise RuntimeError
+      _(error.message).must_equal "Can't find the saved biller 4321."
+      _(paid?(elements)).must_equal false
+    end
+
+    it "raises, without paying, where billers share a code and none has the CRN" do
+      billers = ["Home\nBiller code: 0000001234\nCRN: 1111", "Holiday house\nBiller code: 0000001234\nCRN: 2222"]
+      bpay, elements = bpay(billers: billers)
       _{bpay.pay(**PAYMENT)}.must_raise RuntimeError
-      _(elements[:bpay_new_bill_payment_submit_button].clicked?).must_equal false
+      _(paid?(elements)).must_equal false
+    end
+
+    it "raises with NAB's message where NAB refuses the form" do
+      bpay, _elements = bpay(alert: "Almost there\nAmount\nThe amount is less than the minimum accepted by the biller")
+      error = _{bpay.pay(**PAYMENT)}.must_raise RuntimeError
+      _(error.message).must_equal 'Almost there Amount The amount is less than the minimum accepted by the biller'
     end
 
     PAYMENT.each_key do |name|
-      it "says #{name} is missing, before going to the payment" do
-        bpay, elements = bpay()
+      it "says #{name} is missing, before going to the page" do
+        bpay, _elements = bpay()
         error = _{bpay.pay(**PAYMENT, name => nil)}.must_raise ArgumentError
         _(error.message).must_equal "#{name} is missing."
-        _(elements[:transfer_and_pay_button].clicked?).must_equal false
+        _(bpay.driver.urls).must_be_empty
       end
     end
 
     it "says all of what's missing at once" do
-      bpay, elements = bpay()
-      error = _{bpay.pay(**PAYMENT, amount: nil, password: nil)}.must_raise ArgumentError
-      _(error.message).must_equal 'amount, password are missing.'
-      _(elements[:transfer_and_pay_button].clicked?).must_equal false
+      bpay, _elements = bpay()
+      error = _{bpay.pay(**PAYMENT, customer_reference_number: nil, amount: nil)}.must_raise ArgumentError
+      _(error.message).must_equal 'customer_reference_number, amount are missing.'
     end
 
     it "takes the payment given to new()" do
-      bpay, elements = bpay(payment: PAYMENT.reject{|name, _| name == :password})
-      bpay.pay(password: 'password')
-      _(elements[:bpay_customer_reference_number_field].typed).must_equal ['5678']
-      _(elements[:bpay_new_bill_payment_submit_button].clicked?).must_equal true
+      bpay, elements = bpay(payment: PAYMENT)
+      bpay.pay
+      _(elements['#referenceInput'].typed).must_equal ['5678']
+      _(paid?(elements)).must_equal true
     end
   end
 end

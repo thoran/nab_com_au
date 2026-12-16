@@ -137,14 +137,14 @@ describe NabComAu::Account do
   end
 
   describe "#bpay" do
-    it "pays with the account's browser and password" do
+    it "pays with the account's browser" do
       recording_bpay_pay do |calls|
         account = account(username: 'username', password: 'password')
         account.bpay(source_bank_account_name_or_number: 'Everyday Account', biller_name_or_code: '1234', customer_reference_number: '5678', amount: '1.00')
         _(calls.size).must_equal 1
         _(calls.first[:driver]).must_be_same_as account.driver
         _(calls.first[:payment]).must_equal({source_bank_account_name_or_number: 'Everyday Account', biller_name_or_code: '1234', customer_reference_number: '5678', amount: '1.00'})
-        _(calls.first[:args]).must_equal({password: 'password'})
+        _(calls.first[:args]).must_equal({})
       end
     end
   end
