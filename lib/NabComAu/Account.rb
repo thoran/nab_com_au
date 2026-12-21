@@ -17,6 +17,7 @@ module NabComAu
       logout_button_selector: {xpath: "//button[@aria-label='Logout']"},
       logged_out_selector: {xpath: "//*[contains(text(), 'You have been successfully logged out.')]"}
     }
+    LOGOUT_CONFIRMATION_BUTTON_SELECTOR = {xpath: "//*[@role='dialog']//button[normalize-space()='Yes, log out']"}
 
     attr_writer :driver
 
@@ -36,6 +37,16 @@ module NabComAu
       end
       @logged_in = login_wait.until do
         driver.element_present?(logout_button_selector.keys.first, logout_button_selector.values.first)
+      end
+    end
+
+    # NAB asks whether to log out, between the logout button and the logged-out page, where WebAccount's logout has no step.
+    def logout
+      validate_args(logged_out_selector: logged_out_selector)
+      logout_button.click
+      find(LOGOUT_CONFIRMATION_BUTTON_SELECTOR).click
+      if logged_out?
+        @logged_in = false
       end
     end
 

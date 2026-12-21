@@ -136,6 +136,32 @@ describe NabComAu::Account do
     end
   end
 
+  describe "#logout" do
+    it "presses Yes on NAB's confirmation after the logout button, and is logged out once the logged-out notice is there" do
+      clicks = []
+      driver = Object.new
+      driver.define_singleton_method(:find_element) do |how, what|
+        element = Object.new
+        element.define_singleton_method(:click){clicks << {how => what}}
+        element
+      end
+      driver.define_singleton_method(:element_present?){|how, what| true}
+      account = NabComAu::Account.new
+      account.driver = driver
+      account.instance_variable_set(:@logged_in, true)
+      account.logout
+      _(clicks).must_equal [NabComAu::Account::PAGE_SELECTORS[:logout_button_selector], NabComAu::Account::LOGOUT_CONFIRMATION_BUTTON_SELECTOR]
+      _(account.logged_in?).must_equal false
+    end
+
+    it "says the logged-out selector is missing, before using the browser" do
+      account = account(logged_out_selector: nil)
+      account.define_singleton_method(:page_selectors){super().merge(logged_out_selector: nil)}
+      error = _{account.logout}.must_raise ArgumentError
+      _(error.message).must_equal 'logged_out_selector is missing.'
+    end
+  end
+
   describe "#bpay" do
     it "pays with the account's browser" do
       recording_pay(NabComAu::Bpay) do |calls|

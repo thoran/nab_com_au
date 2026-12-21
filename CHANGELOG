@@ -2,6 +2,13 @@
 
 ## 20261221
 
+0.7.1: ~ NabComAu::Account#logout: Presses Yes on NAB's confirmation, which stopped logout and shutdown short of the logged-out page.
+
+1. + NabComAu::Account#logout: WebAccount's, with the confirmation pressed between the logout button and waiting for the logged-out page.
+2. + NabComAu::Account::LOGOUT_CONFIRMATION_BUTTON_SELECTOR
+3. ~ test/NabComAu/Account_test.rb: + tests of logout.
+4. ~ NabComAu::VERSION: /0.7.0/0.7.1/
+
 0.7.0: ~ NabComAu::Account#transfer: Pays a saved payee by NAB's Pay anyone page.
 
 1. ~ NabComAu::Account#transfer: Returns the confirmation number from NAB's receipt; /target_bsb:/payee_bsb:/, /target_bank_account_number:/payee_bank_account_number:/, after NAB's own word.
