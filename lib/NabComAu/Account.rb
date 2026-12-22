@@ -76,12 +76,13 @@ module NabComAu
       transfer.pay
     end
 
-    def statements(account_name_or_number: nil, date_range: nil)
-      statements = Statements.new(account_name_or_number: account_name_or_number, date_range: date_range)
+    def download_statements(account_name_or_number: nil, account_number: nil, date_range: nil)
+      statements = Statements.new(account_name_or_number: account_name_or_number, account_number: account_number, date_range: date_range)
       statements.download_directory = download_directory
       statements.driver = driver
       statements.download
     end
+    alias_method :statements, :download_statements
 
     private
 

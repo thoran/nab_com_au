@@ -2,6 +2,6 @@
 
 1. NabComAu::Account::PAGE_SELECTORS: login_page_submit_button_selector: {id: 'loginButton'}, in place of matching the button's text.
 2. NabComAu::Account#bpay: Add a biller which isn't saved, by NAB's Add new biller form.
-3. NabComAu::Account#statements: + from:, to:, for NAB's Custom date range.
+3. NabComAu::Account#download_statements: + from_date:, + to_date:, for NAB's Custom date range.
 4. NabComAu::Account: Check a payment's status in NAB's Payment list by its confirmation number, the money being received only once it's Paid.
 5. NabComAu::Account#initialize, NabComAu::Account#login: Take nab_id:, NAB's name for it, in place of username:, passing it on to WebAccount as username:; + #nab_id, #nab_id=, aliasing #username, #username=.

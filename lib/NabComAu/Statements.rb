@@ -26,8 +26,8 @@ module NabComAu
     ERROR_BUTTON_SELECTOR = '#DynamicResulOperationInternal-Error-Modal-ButtonClose'
     RESULTS_READY_SELECTOR = "thead tr[data-testid=dynamic-table-row], #{ERROR_BUTTON_SELECTOR}"
 
-    def download(account_name_or_number: nil, date_range: nil)
-      account_name_or_number ||= @account_name_or_number
+    def download(account_name_or_number: nil, account_number: nil, date_range: nil)
+      account_name_or_number = one_account(account_name_or_number, account_number) || @account_name_or_number
       date_range ||= @date_range || DATE_RANGES.first
       validate_args(account_name_or_number: account_name_or_number)
       validate_date_range(date_range)
@@ -39,9 +39,14 @@ module NabComAu
 
     private
 
-    def initialize(account_name_or_number: nil, date_range: nil)
-      @account_name_or_number = account_name_or_number
+    def initialize(account_name_or_number: nil, account_number: nil, date_range: nil)
+      @account_name_or_number = one_account(account_name_or_number, account_number)
       @date_range = date_range
+    end
+
+    def one_account(account_name_or_number, account_number)
+      raise ArgumentError, 'Only one of account_name_or_number and account_number can be given.' if account_name_or_number && account_number
+      account_name_or_number || account_number
     end
 
     def validate_date_range(date_range)

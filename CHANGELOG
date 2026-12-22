@@ -1,5 +1,19 @@
 # nab_com_au/CHANGELOG
 
+## 20261223
+
+0.9.0: ~ NabComAu::Account#download_statements: /statements/download_statements/, + account_number:; statements is an alias.
+
+1. ~ NabComAu::Account#download_statements: /statements/download_statements/, + account_number:
+2. + NabComAu::Account#statements: An alias of download_statements.
+3. ~ NabComAu::Statements#download, ~ NabComAu::Statements#initialize: + account_number:, the same as account_name_or_number:. Giving both raises an ArgumentError.
+4. + NabComAu::Statements#one_account
+5. ~ test/NabComAu/Account_test.rb: + a test of giving both, + a test of the alias.
+6. ~ test/NabComAu/Statements_test.rb: + tests of account_number:.
+7. ~ README.md: Downloading statements and Limitations say download_statements, and the former that account_number: can be given; + a missing Oxford comma.
+8. ~ TODO: /from:/from_date:/, /to:/to_date:/, for NAB's Custom date range.
+9. ~ NabComAu::VERSION: /0.8.1/0.9.0/
+
 ## 20261222
 
 0.8.1: ~ NabComAu::Account#logon, ~ NabComAu::Account#logoff: Run NAB's login and logout, not WebAccount's.

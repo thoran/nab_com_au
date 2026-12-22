@@ -144,6 +144,18 @@ describe NabComAu::Statements do
       end
     end
 
+    it "chooses the account by account_number" do
+      statements, elements, _download_directory = statements()
+      statements.download(account_number: '222222222')
+      _(clicked(elements, '#dropdown-listbox-accountDropdownList [role=option]')).must_equal ['Savings']
+    end
+
+    it "chooses the account_number given to download() over the account given to new()" do
+      statements, elements, _download_directory = statements(statement: {account_name_or_number: 'Everyday'})
+      statements.download(account_number: '222222222')
+      _(clicked(elements, '#dropdown-listbox-accountDropdownList [role=option]')).must_equal ['Savings']
+    end
+
     it "chooses a closed account, which has no BSB, by its number" do
       statements, elements, _download_directory = statements()
       statements.download(account_name_or_number: '333333333')
@@ -209,6 +221,19 @@ describe NabComAu::Statements do
       statements.driver = untouchable_driver
       error = _{statements.download}.must_raise ArgumentError
       _(error.message).must_equal 'account_name_or_number is missing.'
+    end
+
+    it "says only one of account_name_or_number and account_number can be given, before using the browser" do
+      statements = NabComAu::Statements.new
+      statements.driver = untouchable_driver
+      error = _{statements.download(account_name_or_number: 'Everyday', account_number: '111111111')}.must_raise ArgumentError
+      _(error.message).must_equal 'Only one of account_name_or_number and account_number can be given.'
+    end
+
+    it "takes the account_number given to new()" do
+      statements, elements, _download_directory = statements(statement: {account_number: '222222222'})
+      statements.download
+      _(clicked(elements, '#dropdown-listbox-accountDropdownList [role=option]')).must_equal ['Savings']
     end
 
     it "takes the account and date range given to new()" do

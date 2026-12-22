@@ -99,7 +99,7 @@ Note that without a `profile_directory` value being set, each run has a new, tem
 
 A BPAY payment is made on NAB's BPAY page and returns the confirmation number. NAB says this isn't yet confirmation that the biller has the money, which is when its Payment list shows the payment as Paid.
 
-The account paid from is picked from the list by its name, or by its number, given with or without its BSB, and with or without dashes: `'123456789'`, `'12-345-6789'` or `'083-001 123456789'`.
+The account paid from is picked from the list by its name, or by its number, given with or without its BSB, and with or without dashes: `'123456789'`, `'12-345-6789'`, or `'083-001 123456789'`.
 
 The biller is one of those saved in NAB Internet Banking. Given as digits, it's the saved biller with that biller code, whatever zeros lead it. Given otherwise, it's the saved biller of that name, whatever its case. Where more than one has the code or name, it's the one with the customer reference number given. Where there's no such biller, `bpay` raises before paying; NAB offers no other biller without adding it first.
 
@@ -126,17 +126,17 @@ The note is the payment's reference. Where none is given, NAB uses the payee's n
 ### Downloading statements
 
 ```ruby
-  paths = nab_account.statements(
+  paths = nab_account.download_statements(
     account_name_or_number: 'Everyday Account',
     date_range: 'Last 3 months'
   )
 ```
 
-`statements` downloads every statement NAB finds for the account in the date range into the download directory, and returns their paths, oldest first. NAB names each file by the last four digits of the account number and the statement's date, as `1111-20260924-statement.pdf`.
+`download_statements`, or `statements` for short, downloads every statement NAB finds for the account in the date range into the download directory, and returns their paths, oldest first. NAB names each file by the last four digits of the account number and the statement's date, as `1111-20260924-statement.pdf`.
 
-The account is picked as for `bpay`, a closed account by its number. The date range is one of NAB's: `'Most recent'`, the default, `'Last 7 days'`, `'Last 14 days'`, `'Last 1 month'`, `'Last 2 months'`, `'Last 3 months'`, `'Last 6 months'`, `'Last 9 months'`, `'Last 12 months'`, `'This financial year'`, or `'Last financial year'`. Any other raises before the browser is used.
+The account is picked as for `bpay`, a closed account by its number. It can be given as `account_number:` instead of `account_name_or_number:`, but not as both, which raises. The date range is one of NAB's: `'Most recent'`, the default, `'Last 7 days'`, `'Last 14 days'`, `'Last 1 month'`, `'Last 2 months'`, `'Last 3 months'`, `'Last 6 months'`, `'Last 9 months'`, `'Last 12 months'`, `'This financial year'`, or `'Last financial year'`. Any other raises before the browser is used.
 
-Where NAB finds no statements, `statements` returns an empty list. Where NAB fails the search twice running, it raises.
+Where NAB finds no statements, `download_statements` returns an empty list. Where NAB fails the search twice running, it raises.
 
 ### Logging out
 
@@ -146,7 +146,7 @@ Where NAB finds no statements, `statements` returns an empty list. Where NAB fai
 
 ## Limitations
 
-NAB redesigned parts of Internet Banking in 2026, its pages now under `ib.nab.com.au/secure/digital/`, each form inside a shadow root, which plain searches of the page don't reach. `bpay` works on the redesigned pages from 0.6.0 on. In 0.5.0 and earlier it fails at its first step, the pages it looked for being gone. `transfer` makes transfers from 0.7.0 on, and `statements` downloads statements from 0.8.0 on.
+NAB redesigned parts of Internet Banking in 2026, its pages now under `ib.nab.com.au/secure/digital/`, each form inside a shadow root, which plain searches of the page don't reach. `bpay` works on the redesigned pages from 0.6.0 on. In 0.5.0 and earlier it fails at its first step, the pages it looked for being gone. `transfer` makes transfers from 0.7.0 on, and `statements` downloads statements from 0.8.0 on, as does `download_statements` from 0.9.0 on.
 
 The selectors were taken from the live site, and a change to it will break them. Each key of `NabComAu::Account::PAGE_SELECTORS` is also a keyword of `new`, and has a setter, either of which wins over NAB's, so as a selector which has changed can be given without waiting for a new version:
 
@@ -157,7 +157,7 @@ The selectors were taken from the live site, and a change to it will break them.
 
 NAB's logout button appears twice, as text and as an icon, sharing an id, so as the text one is chosen by its label.
 
-The tests cover only what doesn't depend on NAB's site, and never submit a payment. The browser, NAB's pages, the payments `bpay` and `transfer` make, and the statements `statements` downloads are stand-ins, which record what's done to them, so as nothing is sent anywhere.
+The tests cover only what doesn't depend on NAB's site, and never submit a payment. The browser, NAB's pages, the payments `bpay` and `transfer` make, and the statements `download_statements` downloads are stand-ins, which record what's done to them, so as nothing is sent anywhere.
 
 ## Contributing
 

@@ -196,7 +196,7 @@ describe NabComAu::Account do
     end
   end
 
-  describe "#statements" do
+  describe "#download_statements" do
     it "downloads with the account's browser into its download directory, returning what Statements#download does" do
       calls = []
       NabComAu::Statements.define_singleton_method(:new) do |**statement|
@@ -210,15 +210,24 @@ describe NabComAu::Account do
         downloading
       end
       account = account(username: 'username', password: 'password', download_directory: '~/statements')
-      result = account.statements(account_name_or_number: 'Everyday', date_range: 'Last 3 months')
+      result = account.download_statements(account_name_or_number: 'Everyday', date_range: 'Last 3 months')
       _(calls.size).must_equal 1
       _(calls.first[:driver]).must_be_same_as account.driver
       _(calls.first[:download_directory]).must_equal File.expand_path('~/statements')
-      _(calls.first[:statement]).must_equal({account_name_or_number: 'Everyday', date_range: 'Last 3 months'})
+      _(calls.first[:statement]).must_equal({account_name_or_number: 'Everyday', account_number: nil, date_range: 'Last 3 months'})
       _(calls.first[:args]).must_equal({})
       _(result).must_equal ['statement.pdf']
     ensure
       NabComAu::Statements.singleton_class.remove_method(:new)
+    end
+
+    it "says only one of account_name_or_number and account_number can be given, before using the browser" do
+      error = _{account.download_statements(account_name_or_number: 'Everyday', account_number: '111111111')}.must_raise ArgumentError
+      _(error.message).must_equal 'Only one of account_name_or_number and account_number can be given.'
+    end
+
+    it "is aliased as statements" do
+      _(NabComAu::Account.instance_method(:statements)).must_equal(NabComAu::Account.instance_method(:download_statements))
     end
   end
 end
