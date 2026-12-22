@@ -14,8 +14,8 @@ Gem::Specification.new do |spec|
   spec.name = 'nab_com_au'
   spec.version = NabComAu::VERSION
 
-  spec.summary = "Pay bills by BPAY, and make transfers, from NAB Internet Banking via Selenium WebDriver."
-  spec.description = "Log into NAB Internet Banking with a username and password, and pay a saved biller by BPAY, or a saved payee by Pay anyone, from an account."
+  spec.summary = "Pay bills by BPAY, make transfers, and download statements, from NAB Internet Banking via Selenium WebDriver."
+  spec.description = "Log into NAB Internet Banking with a username and password, pay a saved biller by BPAY or a saved payee by Pay anyone from an account, and download an account's statements."
 
   spec.author = 'thoran'
   spec.email = 'code@thoran.com'

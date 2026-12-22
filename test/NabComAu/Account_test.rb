@@ -187,4 +187,30 @@ describe NabComAu::Account do
       end
     end
   end
+
+  describe "#statements" do
+    it "downloads with the account's browser into its download directory, returning what Statements#download does" do
+      calls = []
+      NabComAu::Statements.define_singleton_method(:new) do |**statement|
+        downloading = Object.new
+        downloading.define_singleton_method(:download_directory=){|directory| @download_directory = directory}
+        downloading.define_singleton_method(:driver=){|driver| @driver = driver}
+        downloading.define_singleton_method(:download) do |**args|
+          calls << {driver: @driver, download_directory: @download_directory, statement: statement, args: args}
+          ['statement.pdf']
+        end
+        downloading
+      end
+      account = account(username: 'username', password: 'password', download_directory: '~/statements')
+      result = account.statements(account_name_or_number: 'Everyday', date_range: 'Last 3 months')
+      _(calls.size).must_equal 1
+      _(calls.first[:driver]).must_be_same_as account.driver
+      _(calls.first[:download_directory]).must_equal File.expand_path('~/statements')
+      _(calls.first[:statement]).must_equal({account_name_or_number: 'Everyday', date_range: 'Last 3 months'})
+      _(calls.first[:args]).must_equal({})
+      _(result).must_equal ['statement.pdf']
+    ensure
+      NabComAu::Statements.singleton_class.remove_method(:new)
+    end
+  end
 end

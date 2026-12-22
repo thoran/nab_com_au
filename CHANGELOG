@@ -1,5 +1,22 @@
 # nab_com_au/CHANGELOG
 
+## 20261222
+
+0.8.0: + NabComAu::Account#statements: Downloads an account's statements in a date range from NAB's Statements page.
+
+1. + NabComAu::Account#statements: Returns the paths of the files downloaded, oldest first.
+2. + NabComAu::Statements
+3. + NabComAu::Statements#download: Goes to NAB's Statements page, chooses the account and the date range, searches once NAB has taken both, and downloads each statement found alone, page by page, into the download directory. A date range NAB doesn't offer raises before the browser is used, and where NAB fails the search twice running, it raises.
+4. + NabComAu::Statements::STATEMENTS_PAGE_URL, + NabComAu::Statements::FORM_SELECTOR, + NabComAu::Statements::RESULTS_SELECTOR, + NabComAu::Statements::DATE_RANGES, + NabComAu::Statements::ROW_SELECTOR, + NabComAu::Statements::CHECKBOX_SELECTOR, + NabComAu::Statements::DOWNLOAD_BUTTON_SELECTOR, + NabComAu::Statements::NEXT_PAGE_SELECTOR, + NabComAu::Statements::ERROR_BUTTON_SELECTOR, + NabComAu::Statements::RESULTS_READY_SELECTOR
+5. + NabComAu::Statements#validate_date_range, + #statements_form, + #choose_statements_account, + #choose_date_range, + #open_dropdown, + #choose_option, + #search, + #results_ready, + #results_wait, + #download_every_page, + #statement_rows, + #download_row, + #next_page, + #statements_account?
+6. ~ lib/NabComAu/Account.rb: + autoload :Statements
+7. ~ test/NabComAu/Account_test.rb: + a test of statements.
+8. + test/NabComAu/Statements_test.rb: The tests of download use a stand-in of the Statements page, which writes each statement downloaded into a temporary directory.
+9. ~ README.md: + Downloading statements; the Description and Limitations say statements are downloaded, and Limitations what the tests stand in for.
+10. ~ nab_com_au.gemspec: The summary and description say statements are downloaded.
+11. ~ TODO: - downloading statements; + from: and to: for NAB's Custom date range.
+12. ~ NabComAu::VERSION: /0.7.1/0.8.0/
+
 ## 20261221
 
 0.7.1: ~ NabComAu::Account#logout: Presses Yes on NAB's confirmation, which stopped logout and shutdown short of the logged-out page.

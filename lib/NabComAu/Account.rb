@@ -6,6 +6,7 @@ require 'webaccount'
 module NabComAu
 
   autoload :Bpay, File.join(__dir__, 'Bpay')
+  autoload :Statements, File.join(__dir__, 'Statements')
   autoload :Transfer, File.join(__dir__, 'Transfer')
 
   class Account < WebAccount
@@ -71,6 +72,13 @@ module NabComAu
       )
       transfer.driver = driver
       transfer.pay
+    end
+
+    def statements(account_name_or_number: nil, date_range: nil)
+      statements = Statements.new(account_name_or_number: account_name_or_number, date_range: date_range)
+      statements.download_directory = download_directory
+      statements.driver = driver
+      statements.download
     end
 
     private

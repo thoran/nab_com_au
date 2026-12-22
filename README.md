@@ -2,7 +2,7 @@
 
 ## Description
 
-Log into NAB Internet Banking (ib.nab.com.au) and pay a saved biller by BPAY, or a saved payee by Pay anyone, via Selenium WebDriver and the [WebAccount](https://github.com/thoran/webaccount) gem.
+Log into NAB Internet Banking (ib.nab.com.au), pay a saved biller by BPAY or a saved payee by Pay anyone, and download statements, via Selenium WebDriver and the [WebAccount](https://github.com/thoran/webaccount) gem.
 
 ## Installation
 
@@ -123,6 +123,21 @@ The payee is the saved payee with the BSB and account number given, with or with
 
 The note is the payment's reference. Where none is given, NAB uses the payee's name.
 
+### Downloading statements
+
+```ruby
+  paths = nab_account.statements(
+    account_name_or_number: 'Everyday Account',
+    date_range: 'Last 3 months'
+  )
+```
+
+`statements` downloads every statement NAB finds for the account in the date range into the download directory, and returns their paths, oldest first. NAB names each file by the last four digits of the account number and the statement's date, as `1111-20260924-statement.pdf`.
+
+The account is picked as for `bpay`, a closed account by its number. The date range is one of NAB's: `'Most recent'`, the default, `'Last 7 days'`, `'Last 14 days'`, `'Last 1 month'`, `'Last 2 months'`, `'Last 3 months'`, `'Last 6 months'`, `'Last 9 months'`, `'Last 12 months'`, `'This financial year'`, or `'Last financial year'`. Any other raises before the browser is used.
+
+Where NAB finds no statements, `statements` returns an empty list. Where NAB fails the search twice running, it raises.
+
 ### Logging out
 
 ```ruby
@@ -131,7 +146,7 @@ The note is the payment's reference. Where none is given, NAB uses the payee's n
 
 ## Limitations
 
-NAB redesigned parts of Internet Banking in 2026, its pages now under `ib.nab.com.au/secure/digital/`, each form inside a shadow root, which plain searches of the page don't reach. `bpay` works on the redesigned pages from 0.6.0 on. In 0.5.0 and earlier it fails at its first step, the pages it looked for being gone. `transfer` makes transfers from 0.7.0 on.
+NAB redesigned parts of Internet Banking in 2026, its pages now under `ib.nab.com.au/secure/digital/`, each form inside a shadow root, which plain searches of the page don't reach. `bpay` works on the redesigned pages from 0.6.0 on. In 0.5.0 and earlier it fails at its first step, the pages it looked for being gone. `transfer` makes transfers from 0.7.0 on, and `statements` downloads statements from 0.8.0 on.
 
 The selectors were taken from the live site, and a change to it will break them. Each key of `NabComAu::Account::PAGE_SELECTORS` is also a keyword of `new`, and has a setter, either of which wins over NAB's, so as a selector which has changed can be given without waiting for a new version:
 
@@ -142,7 +157,7 @@ The selectors were taken from the live site, and a change to it will break them.
 
 NAB's logout button appears twice, as text and as an icon, sharing an id, so as the text one is chosen by its label.
 
-The tests cover only what doesn't depend on NAB's site, and never submit a payment. The browser, NAB's pages, and the payments `bpay` and `transfer` make are stand-ins, which record what's done to them, so as nothing is sent anywhere.
+The tests cover only what doesn't depend on NAB's site, and never submit a payment. The browser, NAB's pages, the payments `bpay` and `transfer` make, and the statements `statements` downloads are stand-ins, which record what's done to them, so as nothing is sent anywhere.
 
 ## Contributing
 
