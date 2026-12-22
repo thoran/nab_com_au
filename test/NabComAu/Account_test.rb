@@ -134,6 +134,10 @@ describe NabComAu::Account do
     it "waits three minutes for the logout button, by default" do
       _(account.send(:default_login_timeout)).must_equal 180
     end
+
+    it "is aliased as logon" do
+      _(NabComAu::Account.instance_method(:logon)).must_equal(NabComAu::Account.instance_method(:login))
+    end
   end
 
   describe "#logout" do
@@ -159,6 +163,10 @@ describe NabComAu::Account do
       account.define_singleton_method(:page_selectors){super().merge(logged_out_selector: nil)}
       error = _{account.logout}.must_raise ArgumentError
       _(error.message).must_equal 'logged_out_selector is missing.'
+    end
+
+    it "is aliased as logoff" do
+      _(NabComAu::Account.instance_method(:logoff)).must_equal(NabComAu::Account.instance_method(:logout))
     end
   end
 

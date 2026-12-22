@@ -2,6 +2,13 @@
 
 ## 20261222
 
+0.8.1: ~ NabComAu::Account#logon, ~ NabComAu::Account#logoff: Run NAB's login and logout, not WebAccount's.
+
+1. ~ NabComAu::Account#logon: Aliased again after NAB's login, WebAccount's alias being bound to its own.
+2. ~ NabComAu::Account#logoff: Aliased again after NAB's logout, likewise.
+3. ~ test/NabComAu/Account_test.rb: + tests of the aliases.
+4. ~ NabComAu::VERSION: /0.8.0/0.8.1/
+
 0.8.0: + NabComAu::Account#statements: Downloads an account's statements in a date range from NAB's Statements page.
 
 1. + NabComAu::Account#statements: Returns the paths of the files downloaded, oldest first.

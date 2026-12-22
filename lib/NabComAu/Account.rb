@@ -40,6 +40,7 @@ module NabComAu
         driver.element_present?(logout_button_selector.keys.first, logout_button_selector.values.first)
       end
     end
+    alias_method :logon, :login
 
     # NAB asks whether to log out, between the logout button and the logged-out page, where WebAccount's logout has no step.
     def logout
@@ -50,6 +51,7 @@ module NabComAu
         @logged_in = false
       end
     end
+    alias_method :logoff, :logout
 
     def bpay(source_bank_account_name_or_number:, biller_name_or_code:, customer_reference_number:, amount:)
       bpay = Bpay.new(
